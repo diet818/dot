@@ -676,3 +676,17 @@ strong {
     font-size: 10px !important;
   }
 }
+
+/* Suppress iOS callouts and text selection on touch controls and HUD labels. */
+.touch-game,
+.touch-game body,
+.touch-game body * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch-game #custom {
+  -webkit-user-select: text;
+  user-select: text;
+}

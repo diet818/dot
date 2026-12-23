@@ -170,6 +170,18 @@ onblur = () => {
   keys = {};
   if (running && !paused) setup(true);
 };
+// Keep long presses in the game. Only the driving buttons use touchstart
+// cancellation because the other controls need native clicks and input.
+if (coarse || navigator.maxTouchPoints > 0) {
+  document.documentElement.classList.add("touch-game");
+  const blockNative = (event) => {
+    if (event.cancelable) event.preventDefault();
+  };
+  for (const type of ["contextmenu", "selectstart", "dragstart", "copy", "cut", "paste"]) {
+    document.addEventListener(type, blockNative, true);
+  }
+  $("mobile").addEventListener("touchstart", blockNative, { passive: false });
+}
 for (let btn of document.querySelectorAll("[data-key]")) {
   btn.onpointerdown = (e) => {
     btn.setPointerCapture(e.pointerId);

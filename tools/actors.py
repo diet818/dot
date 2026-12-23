@@ -36,6 +36,7 @@ for idx,(name,skin,hair,shirt,pants) in enumerate([
         cyl(shirt,0,1.783,0,.136,.089,20,.096)
         orb(shirt,0,1.747,-.124,.134,.012,.093)
     for s in [-1,1]:
+        part("Head")
         orb(skin,s*.112,1.62,0,.02,.04,.022)
         orb(white,s*.046,1.65,-.116,.023,.011,.008)
         orb(black,s*.046,1.65,-.123,.009,.01,.005)

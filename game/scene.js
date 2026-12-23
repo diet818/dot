@@ -252,7 +252,7 @@ function glow(parent, x, y, z, w, c, o) {
 const jets = [];
 function setupCity() {
   const map = assets.strip;
-  scene.add(map, assets.street);
+  scene.add(map, assets.street, assets.resorts);
   sphere();
   let lamps = [];
   for (let x of [-14, 14])

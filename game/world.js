@@ -32,6 +32,12 @@ let hero,
   camMode = 0,
   orbit = 0;
 function bounds() {
+  solids.push(
+    [-44, -26, 25, 6],
+    [44, -134, 25, 6],
+    [-57, 190, 31, 5],
+    [-57, 290, 31, 5],
+  );
   for (let x of [-180, -60, 60, 180])
     for (let z = -400; z <= 400; z += 160) {
       if (abs(x) == 180) {
@@ -338,7 +344,7 @@ function auto(c, dt) {
   let dest = c.route[c.goal],
     d = distance(c.p, dest);
   if (d < 3) {
-    c.goal = (c.goal + 1) % 4;
+    c.goal = (c.goal + 1) % c.route.length;
     dest = c.route[c.goal];
   }
   let delta = wrap(heading(c.p, dest) - c.dir);

@@ -128,9 +128,16 @@ function interact() {
     duel = leave(c, 1);
     duel.state = "angry";
     duel.cool = 0.65;
-    if (distance(duel.p, hero.p) > 2.7) {
-      let spot = hero.p.clone().addScaledVector(forward(yaw), 1.35);
-      if (!blocked(spot, 0.35) && !carAt(spot, 0.31)) duel.p.copy(spot);
+    // Pick a free stance on the player's side, even when facing the door.
+    for (let step of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const spot = hero.p
+        .clone()
+        .addScaledVector(forward(yaw + (step * PI) / 4), 1.32);
+      if (!blocked(spot, 0.35) && !carAt(spot, 0.31)) {
+        duel.p.copy(spot);
+        duel.dir = heading(duel.p, hero.p);
+        break;
+      }
     }
     yaw = heading(hero.p, duel.p);
     equip(0);
@@ -321,8 +328,7 @@ function camera(dt) {
   const obj = ride || hero,
     p = obj.p;
   if (ride) {
-    if (!keys.MouseLook && orbit < t)
-      yaw += wrap(ride.dir - yaw) * (1 - Math.exp(-dt * 5));
+    if (orbit < t) yaw += wrap(ride.dir - yaw) * (1 - Math.exp(-dt * 5));
     headlamp.visible = true;
     headlamp.position.copy(p).addScaledVector(forward(ride.dir), 2.5);
     headlamp.position.y += 0.9;
@@ -472,6 +478,16 @@ function hud() {
 }
 function update(dt) {
   t += dt;
+  if (keys.ArrowLeft || keys.ArrowRight) {
+    yaw += (+!!keys.ArrowLeft - +!!keys.ArrowRight) * dt * 2;
+    orbit = t + 1.6;
+  }
+  if (keys.ArrowUp || keys.ArrowDown)
+    pitch = clamp(
+      pitch + (+!!keys.ArrowDown - +!!keys.ArrowUp) * dt,
+      -0.51,
+      0.68,
+    );
   updateCrowd(dt);
   if (!ride) onFoot(dt);
   race();
@@ -634,7 +650,9 @@ function inputs() {
   };
 }
 const ready = Promise.all(
-  ["strip", "street", ...types, ...people, ...gear.slice(1)].map(load),
+  ["strip", "street", "resorts", ...types, ...people, ...gear.slice(1)].map(
+    load,
+  ),
 )
   .then(() => {
     setupCity();

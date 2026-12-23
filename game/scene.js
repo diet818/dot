@@ -18,8 +18,8 @@ document.body.prepend(renderer.domElement);
 renderer.outputEncoding = T.sRGBEncoding;
 scene.background = new T.Color(0x39305c);
 scene.fog = new T.FogExp2(0x302b51, 0.00355);
-scene.add(new T.HemisphereLight(0xffedff, 0x7e70af, 1.1));
-const moon = new T.DirectionalLight(0xaccdff, 1.05);
+scene.add(new T.HemisphereLight(0xffedff, 0x71639e, 0.85));
+const moon = new T.DirectionalLight(0xaccdff, 0.78);
 moon.position.set(30, 50, 10);
 scene.add(moon);
 const size = new T.Vector2();
@@ -66,7 +66,9 @@ const loader = new T.GLTFLoader(),
   people = ["player", "tourist", "runner", "local", "dealer"],
   gear = ["fists", "pistol", "smg", "shotgun", "rifle", "sniper", "revolver"];
 async function load(name) {
-  let res = await fetch("models/" + name + ".glb.gz");
+  let res = await fetch(
+    window.embedded?.[name] || "models/" + name + ".glb.gz",
+  );
   if (!res.ok) throw Error(name);
   let data = await new Response(
     res.body.pipeThrough(new DecompressionStream("gzip")),
@@ -151,9 +153,9 @@ function shade(m, k) {
  vec2 uv=gl_FragCoord.xy/res;
  float grain=hash(floor(wp.xz*28.));
  float wave=sin(wp.z*18.+sin(wp.x*23.))*.002;
- vec3 ref=texture2D(reflection,vec2(uv.x,1.-uv.y+wave)+(grain-.5)*vec2(.007,.044)).rgb;
+ vec3 ref=texture2D(reflection,vec2(uv.x,1.-uv.y+wave)+(grain-.5)*vec2(.003,.019)).rgb;
  float lane=min(abs(mod(wp.x+60.,120.)-60.),abs(mod(wp.z+80.,160.)-80.));
- float sheen=.23+.09*sin(lane*2.8)+.07*sin(wp.z*.4+wp.x*.22);
+ float sheen=.18+.07*sin(lane*2.8)+.07*sin(wp.z*.4+wp.x*.22);
  outgoingLight=outgoingLight*(.54+grain*.72)+ref*sheen;
  `
             : `
@@ -167,7 +169,7 @@ function shade(m, k) {
   };
 }
 const show = document.createElement("video");
-show.src = "show.mp4";
+show.src = window.embedded?.movie || "show.mp4";
 show.muted = true;
 show.loop = true;
 show.playsInline = true;
@@ -250,7 +252,7 @@ function glow(parent, x, y, z, w, c, o) {
 const jets = [];
 function setupCity() {
   const map = assets.strip;
-  scene.add(map);
+  scene.add(map, assets.street);
   sphere();
   let lamps = [];
   for (let x of [-14, 14])
@@ -299,8 +301,23 @@ function setupCity() {
   scene.add(beam);
   glow(scene, -60, 63, 240, 24, 0x94eeff, 1);
 }
+// The green direction has a two-second amber phase before giving way.
+function signal(axis) {
+  const phase = (t + axis * 10) % 20;
+  return phase < 8 ? 2 : phase < 10 ? 1 : 0;
+}
+function lights() {
+  for (let axis = 0; axis < 2; axis++)
+    for (let i = 0; i < 3; i++) {
+      const node = assets.street.getObjectByName("Lens" + axis + i);
+      node.children[0].material.color.setScalar(
+        signal(axis) === i ? 1.8 : 0.025,
+      );
+    }
+}
 let frame = 0;
 function draw(t) {
+  lights();
   clockUniform.value = t;
   jets.forEach((o, i) => {
     o.scale.y = 2 + 11 * (0.5 + 0.5 * sin(i * 0.54 + t * 2.2));
@@ -309,6 +326,8 @@ function draw(t) {
   sky.position.copy(cam.position);
   const street = assets.strip.getObjectByName("Boulevard");
   if (frame++ % 2 === 0) {
+    mirror.fov = cam.fov;
+    mirror.updateProjectionMatrix();
     mirror.position.copy(cam.position);
     mirror.position.y *= -1;
     let d = cam.getWorldDirection(V());

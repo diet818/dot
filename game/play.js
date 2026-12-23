@@ -262,6 +262,7 @@ function onFoot(dt) {
         ? heading(V(), norm)
         : yaw;
   pose(hero, speed, dt);
+  if (weapon) guns[weapon - 1].rotation.x = -pitch;
   if (mouse && (weapon === 2 || weapon === 4)) attack();
   if (reloadAt && t >= reloadAt) {
     rounds[weapon] = ammo[weapon];
@@ -633,7 +634,7 @@ function inputs() {
   };
 }
 const ready = Promise.all(
-  ["strip", ...types, ...people, ...gear.slice(1)].map(load),
+  ["strip", "street", ...types, ...people, ...gear.slice(1)].map(load),
 )
   .then(() => {
     setupCity();

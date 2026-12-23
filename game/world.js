@@ -251,6 +251,13 @@ function populate() {
   hero = actor(0, 0, 0);
   ride = vehicle(0, 2.55, 26, 0, paint[0]);
   seat(hero, ride);
+  vehicle(1, -2.5, -48, PI, paint[1], true, [
+    V(-2.5, 0, -48),
+    V(-2.5, 0, 157.5),
+    V(-117.5, 0, 157.5),
+    V(-117.5, 0, -157.5),
+    V(-2.5, 0, -157.5),
+  ]);
   vehicle(2, 8.1, 21, 0, paint[3], true);
   vehicle(1, -8, 34, PI, paint[4]);
   vehicle(3, 8, 43, 0, paint[2]);
@@ -315,8 +322,12 @@ function control(c, dt) {
   c.speed -= Math.sign(c.speed) * min(abs(c.speed), drag);
   const steer = (+!!keys.KeyA - +!!keys.KeyD) * (0.59 / (1 + abs(v) * 0.048));
   c.steer = mix(c.steer, steer, 1 - Math.exp(-dt * 7));
+  // Cap cornering by grip and blend tire response across speed and handbrake states.
+  const maxRate = min(1.32, (grip + 2.7) / max(abs(v), 1));
   const rate =
-    clamp((v * Math.tan(c.steer)) / base, -1.28, 1.28) * (slide ? 1.24 : 1);
+    clamp((v * Math.tan(c.steer)) / base, -maxRate, maxRate) *
+    (slide ? 1.7 : 1);
+  c.skid = !!slide && abs(v) > 6;
   c.dir += rate * dt;
   c.lat = (c.lat + rate * v * dt) * Math.exp(-dt * (slide ? 1.9 : grip));
   c.brake = braking || slide;
@@ -332,6 +343,20 @@ function auto(c, dt) {
   }
   let delta = wrap(heading(c.p, dest) - c.dir);
   let stop = false;
+  // Measure the next stop line along the active lane, including mid-route crossings.
+  const across = abs(sin(c.dir)) > 0.78,
+    coord = across ? c.p.x : c.p.z,
+    step = across ? 120 : 160;
+  const axis = across ? 1 : 0,
+    sign = Math.sign(across ? -sin(c.dir) : -cos(c.dir));
+  const cross = Math.round(coord / step) * step,
+    remaining = (cross - coord) * sign - 15;
+  if (
+    signal(axis) !== 2 &&
+    remaining > -0.45 &&
+    remaining < max(1, (c.speed * c.speed) / 19 + 0.8)
+  )
+    stop = true;
   for (let k of [3, 6, 9]) {
     let p = c.p.clone().addScaledVector(forward(c.dir), k);
     if (carAt(p, 0.8, c) || (!ride && distance(hero.p, p) < 1.4)) {
@@ -339,6 +364,7 @@ function auto(c, dt) {
       break;
     }
   }
+  if (stop && c.speed < 0.3) c.speed = 0;
   let goal = stop ? 0 : min(c.cruise, 4 + d * 0.43) / (1 + abs(delta) * 1.7);
   c.brake = goal < c.speed - 1;
   c.speed += clamp(goal - c.speed, -dt * 10, dt * 3);
@@ -356,12 +382,17 @@ function moveCar(c, dt) {
   let hit = false;
   for (let d of [-1, 0, 1]) {
     const q = p.clone().addScaledVector(f, d * (c.len * 0.5 - 0.93));
-    if (blocked(q, 1.03) || carAt(q, 0.98, c)) {
+    let other = carAt(q, 0.98, c);
+    if (
+      blocked(q, 1.03) ||
+      (other && distance(p, other.p) <= distance(c.p, other.p))
+    ) {
       hit = true;
       break;
     }
   }
   if (hit) {
+    if (c === ride) c.dir = c.root.rotation.y;
     if (c === ride && abs(c.speed) > 3) {
       shake = 0.18;
       noise(0.19, 0.26);

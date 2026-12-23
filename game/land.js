@@ -271,18 +271,24 @@ const ground = new T.Mesh(groundGeo, groundMat);
 ground.receiveShadow = true;
 ground.frustumCulled = false;
 scene.add(ground);
-let tileX, tileZ;
+let tileX, tileZ, tileScale;
 function grid(i) {
   let a = abs(i - mid);
   return (
     Math.sign(i - mid) *
-    (0.48 * a + 0.00265 * a * a + 0.00285 * max(0, a - 53) ** 3)
+    (0.48 * a +
+      0.00265 * a * a +
+      0.00285 * max(0, a - 53) ** 3 +
+      max(0, tileScale - 1) * 620 * (max(0, a - 64) / 48) ** 4)
   );
 }
 function refresh(x, z) {
   let tx = Math.round(x / 5) * 5,
     tz = Math.round(z / 5) * 5;
-  if (tileX === tx && tileZ === tz) return;
+  // Preserve the dense grid under the vehicle, extending only outer rings
+  // when the setup or chase camera retreats to frame oversized wheels.
+  if (tileX === tx && tileZ === tz && tileScale === viewScale) return;
+  tileScale = viewScale;
   tileX = tx;
   tileZ = tz;
   origin.set(tx, 0, tz);

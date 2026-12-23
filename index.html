@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171822">
+<title>Vegas After Dark • Open World</title>
+<style>
+:root{color-scheme:dark;--accent:#ffbd76;--muted:#b9bdd2;--glass:rgba(10,14,25,.78);font-family:Inter,system-ui,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#161623;color:#fff;touch-action:none}#game{position:fixed;inset:0}#game canvas{display:block;width:100%;height:100%;outline:none}.hud{position:fixed;inset:0;pointer-events:none}#osm{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:10px;color:#d8e0ee;text-shadow:0 1px 3px #000;pointer-events:auto}#osm a{color:inherit;text-decoration:none}
+#top{position:absolute;top:20px;left:22px;display:flex;gap:12px;align-items:center}.brand{font-size:19px;font-weight:900;font-style:italic;letter-spacing:.03em;text-shadow:0 2px 8px #000}.brand b{color:#ffb361}.tiny{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.pill{background:var(--glass);backdrop-filter:blur(12px);border:1px solid #ffffff23;border-radius:10px;padding:8px 12px;font-size:12px}#topr{position:absolute;right:22px;top:20px;text-align:right;display:grid;gap:8px}.cash{font-weight:800;letter-spacing:.1em;color:#9dffc8}.stars{font-size:25px;letter-spacing:.1em;color:#f5d58b;text-shadow:0 2px 3px #000}.dim{opacity:.32}
+#mapBox{position:absolute;left:22px;bottom:23px;background:var(--glass);border:1px solid #ffffff30;border-radius:17px;padding:8px;box-shadow:0 7px 24px #0007;overflow:hidden;transition:width .2s,height .2s}#map{width:218px;height:218px;display:block;border-radius:10px;background:#1b2332}#mapBox.big #map{width:min(68vw,640px);height:min(75vh,640px)}#mapLabel{padding:7px 4px 1px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.03em}
+#bottom{position:absolute;bottom:22px;right:22px;text-align:right}.speed{font-size:44px;font-weight:850;line-height:1}.speed small{font-size:12px;color:var(--muted)}#vehicle{color:#fff;font-size:13px}#status{position:absolute;bottom:27px;left:50%;translate:-50% 0;max-width:80vw;font-size:14px;text-shadow:0 2px 3px #000;text-align:center}.prompt{background:#0a0e19d9;border:1px solid #ffffff35;padding:9px 14px;border-radius:8px;white-space:nowrap}.key{border:1px solid #ffffff48;border-bottom:2px solid #ffffff65;border-radius:5px;padding:3px 7px;background:#ffffff10;font-weight:750;color:white}#toast{position:absolute;top:17%;left:50%;translate:-50%;background:#101621df;padding:13px 18px;border-radius:10px;border:1px solid #ffffff20;opacity:0;transition:opacity .25s;white-space:nowrap}
+#minihelp{font-size:11px;color:#cdd0db;margin-top:10px;line-height:1.6;text-shadow:0 1px 5px #000}.menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(110deg,#090b13ed,#131522b0 42%,#090b1344);pointer-events:auto;z-index:10;padding:24px}.panel{width:min(550px,94vw);max-height:calc(100dvh - 36px);overflow-y:auto;margin-right:min(25vw,260px);padding:34px;background:linear-gradient(145deg,#111524d9,#111522b0);border:1px solid #ffffff22;border-radius:24px;box-shadow:0 10px 80px #0007;backdrop-filter:blur(15px)}
+.logo{font-weight:950;letter-spacing:-.065em;line-height:.82;font-style:italic;font-size:clamp(52px,10vw,98px);margin:12px 0 18px;color:#fff;text-shadow:0 4px 0 #44334d}.logo span{display:block;color:#ffae6f;font-size:.56em;letter-spacing:-.04em}.desc{color:#d9deed;line-height:1.65;font-size:14px}.btn{display:inline-flex;align-items:center;justify-content:center;background:#ffbd76;color:#241810;border:0;border-radius:11px;padding:14px 22px;font-weight:900;font-size:15px;cursor:pointer;transition:transform .15s,filter .15s}.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}.btn:disabled{opacity:.5;cursor:wait}.secondary{border:1px solid #ffffff30;background:#ffffff0a;color:#fff;margin-left:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;margin:18px 0;color:#cdd1dd;font-size:12px}.grid b{color:#fff}.credit{color:#b7bac8;font-size:11px;margin-top:20px}.credit a{color:#ffbd76}.hidden{display:none!important}
+#touch{display:none;position:absolute;inset:0;pointer-events:none}.touch-button{pointer-events:auto;position:absolute;width:59px;height:59px;border:1px solid #ffffff45;border-radius:20px;background:#0b1026bb;color:#fff;font-weight:900;font-size:18px;backdrop-filter:blur(10px);touch-action:none;-webkit-user-select:none;user-select:none}
+#touch .left{bottom:90px;left:16px}#touch .right{bottom:90px;left:136px}#touch .up{bottom:150px;left:76px}#touch .down{bottom:30px;left:76px}#touch .enter{right:20px;bottom:125px;background:#ed9e56dd;color:#222}#touch .run{right:90px;bottom:60px;font-size:12px}#touch .mapb{right:20px;bottom:60px;font-size:12px}
+@media(pointer:coarse),(max-width:700px){#touch{display:block}#top{top:10px;left:11px}.brand{font-size:16px}#topr{right:10px;top:9px}.stars{font-size:18px}#mapBox{top:53px;left:10px;bottom:auto;padding:5px;border-radius:8px}#map{width:110px;height:110px}#mapLabel{font-size:9px}#minihelp{display:none}#bottom{bottom:8px;right:12px}.speed{font-size:28px}#status{bottom:200px}.panel{margin:0;padding:23px}.menu{padding:12px}#mapBox.big{z-index:5}#mapBox.big #map{width:min(73vw,500px);height:min(64vh,500px)}}
+</style>
+</head>
+<body>
+<div id="game" aria-label="3D Las Vegas game"></div>
+<div class="hud">
+<div id="top"><div class="brand">VEGAS <b>AFTER DARK</b><div class="tiny">Open world prototype</div></div><div class="pill" id="clock">18:46</div></div>
+<div id="topr"><div class="pill"><span class="cash" id="cash">$000250</span><div class="stars" id="stars">☆☆☆☆☆</div></div><div class="pill" id="location">LAS VEGAS BLVD S</div></div>
+<div id="mapBox"><canvas id="map" width="320" height="320"></canvas><div id="mapLabel">THE STRIP &nbsp;·&nbsp; N ↑</div></div>
+<div id="bottom"><div id="vehicle">ON FOOT</div><div id="speed" class="speed">0 <small>MPH</small></div><div id="minihelp">WASD · move &nbsp; E · vehicle &nbsp; M · map<br>Shift · sprint &nbsp; N · time &nbsp; Esc · menu</div></div>
+<div id="status"></div><div id="toast"></div><div id="osm"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
+<div id="touch"><button class="touch-button up" data-key="KeyW">▲</button><button class="touch-button down" data-key="KeyS">▼</button><button class="touch-button left" data-key="KeyA">◀</button><button class="touch-button right" data-key="KeyD">▶</button><button class="touch-button enter" data-tap="KeyE">E</button><button class="touch-button run" data-key="ShiftLeft">RUN</button><button class="touch-button mapb" data-tap="KeyM">MAP</button></div>
+</div>
+<section id="menu" class="menu"><div class="panel">
+<div class="tiny">NEVADA • UNITED STATES</div><h1 class="logo">VEGAS<span>AFTER DARK</span></h1>
+<p class="desc">A fictional open-world sandbox built around the real streets and landmarks of the Las Vegas Strip. Explore on foot, take the wheel, and see what happens after dark.</p>
+<button class="btn" id="play" disabled>Loading Las Vegas…</button><button class="btn secondary" id="reset">Reset</button>
+<div class="grid"><span><b>W A S D</b> Walk / drive</span><span><b>Mouse / arrows</b> Look</span><span><b>E</b> Enter / exit vehicle</span><span><b>Shift</b> Sprint</span><span><b>Space</b> Jump / brake</span><span><b>M</b> Map</span><span><b>N</b> Day / night</span><span><b>Esc</b> Pause</span></div>
+<div class="credit" id="load">Preparing map and rendering engine…</div>
+<div class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> • Original fictional game, no GTA game files or assets. Some architecture is stylized.</div>
+</div></section>
+<script type="module" src="./game.js"></script>
+</body></html>

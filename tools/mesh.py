@@ -24,6 +24,11 @@ def mat(c):
             b.inputs['Emission Color'].default_value=v
             b.inputs['Emission Strength'].default_value=1.4
         b.inputs['Roughness'].default_value=0.22 if 'metal' in c else 0.67
+        if 'paint' in c:
+            b.inputs['Metallic'].default_value=.32
+            b.inputs['Roughness'].default_value=.19
+            b.inputs['Coat Weight'].default_value=1
+            b.inputs['Coat Roughness'].default_value=.115
         mats[c]=m
     return mats[c]
 def poly(c,vs,fs):
@@ -71,9 +76,14 @@ def save(name):
         me.polygons.foreach_set('material_index',[indices[c] for c in cols])
         me.update()
         ob=bpy.data.objects.new(key,me);bpy.context.collection.objects.link(ob)
+        if key in ['Coachwork','Cockpit','Powertrain']:
+            bevel=ob.modifiers.new('Rolled edges','BEVEL')
+            bevel.width=.008
+            bevel.segments=3
+            bevel.harden_normals=True
     for area in bpy.context.screen.areas:
         if area.type=='VIEW_3D':
             area.spaces.active.region_3d.view_distance=450 if name=='strip' else 5
             area.spaces.active.shading.color_type='MATERIAL'
     bpy.ops.wm.save_as_mainfile(filepath=root+'/art/'+name+'.blend',compress=True)
-    bpy.ops.export_scene.gltf(filepath=root+'/game/models/'+name+'.glb',export_format='GLB',export_yup=True,export_cameras=False,export_lights=False)
+    bpy.ops.export_scene.gltf(filepath=root+'/game/models/'+name+'.glb',export_format='GLB',export_apply=True,export_yup=True,export_cameras=False,export_lights=False)

@@ -2,71 +2,66 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Dune — Sand Rail</title>
     <link rel="icon" href="data:," />
-    <title>Afterglow · Las Vegas</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <div id="hud">
+    <div id="menu">
       <header>
-        <b><i>AFTER</i>GLOW</b><span>LAS VEGAS &nbsp; / &nbsp; NV</span>
+        <span class="brand"><i></i><i></i><i></i></span> SAND RAIL &nbsp; /
+        &nbsp; 07
       </header>
-      <div id="top">
-        <span id="time">FREE ROAM</span> <kbd>H</kbd> <span>CONTROLS</span>
-      </div>
-      <div id="map">
-        <canvas id="radar" width="456" height="306"></canvas>
-        <div id="street"></div>
-      </div>
-      <div id="stats">
-        <div id="model"></div>
-        <div id="speed"></div>
-        <div id="life"><div id="hp"></div></div>
-      </div>
-      <div id="tip"></div>
-      <div id="notice"></div>
-      <div id="reticle">+</div>
-      <div id="flash"></div>
+      <main>
+        <h1>DUNE</h1>
+        <div class="subtitle">ENDLESS DESERT &nbsp; / &nbsp; FREE DRIVE</div>
+        <section>
+          <label for="tire"
+            >Tire diameter <output id="diameter">38″</output></label
+          >
+          <input id="tire" type="range" min="30" max="44" step="1" value="38" />
+          <div class="limits"><span>30″</span><span>44″</span></div>
+        </section>
+        <button id="go" disabled>LOADING DESERT</button>
+      </main>
+      <footer>
+        <span><b>WASD</b> Drive</span><span><b>SPACE</b> Drift</span
+        ><span><b>C</b> Camera</span><span><b>ESC</b> Setup</span>
+      </footer>
     </div>
-    <section id="start" class="cover">
-      <small>NEVADA &nbsp; / &nbsp; 36° 10′ N</small>
-      <h1>AFTER<span>GLOW</span></h1>
-      <p>LAS VEGAS &nbsp; • &nbsp; NIGHT DRIVE</p>
-      <button id="play" disabled>LOADING THE STRIP</button>
-      <div class="keys">
-        <kbd>W A S D</kbd> Drive &nbsp; <kbd>F</kbd> Exit &nbsp;
-        <kbd>H</kbd> Controls
+    <div id="hud" hidden>
+      <div id="title">
+        <strong>DUNE</strong> &nbsp; / &nbsp; <span id="mileage"></span>
       </div>
-    </section>
-    <section id="help" class="cover hide">
-      <article>
-        <small>AFTERGLOW &nbsp; / &nbsp; PAUSED</small>
-        <h2>Controls</h2>
-        <div class="row"><kbd>W S</kbd> Accelerate / brake, then reverse</div>
-        <div class="row"><kbd>A D</kbd> Steer or move sideways</div>
-        <div class="row"><kbd>Space</kbd> Handbrake</div>
-        <div class="row"><kbd>F</kbd> Exit / enter / take a car</div>
-        <div class="row"><kbd>Shift</kbd> Sprint on foot</div>
-        <div class="row">
-          <kbd>Mouse</kbd> Look around · click scene to capture
-        </div>
-        <div class="row"><kbd>Q</kbd> Hold for gear · point or press 1–7</div>
-        <div class="row">
-          <kbd>E / Click</kbd> Attack · tap repeatedly to brawl
-        </div>
-        <div class="row"><kbd>R</kbd> Reload / reset car</div>
-        <div class="row"><kbd>T</kbd> Start / cancel checkpoint run</div>
-        <div class="row"><kbd>V / M</kbd> Switch camera / mute sound</div>
-        <div class="row"><kbd>H / Esc</kbd> Pause or resume</div>
-      </article>
-    </section>
-    <div id="wheel" class="hide"><div id="choice"></div></div>
+      <div id="heading"></div>
+      <button id="setup">SETUP &nbsp; <b>ESC</b></button>
+      <div id="status">
+        <div id="surface"></div>
+        <div id="meter"><div></div></div>
+        <div id="tires"></div>
+      </div>
+      <div id="cluster">
+        <div id="speed">0</div>
+        <span>KM/H</span>
+        <div id="rev"></div>
+      </div>
+      <div id="message"></div>
+    </div>
+    <div id="mobile">
+      <button data-key="KeyA">◀</button><button data-key="KeyD">▶</button>
+      <div></div>
+      <button data-key="KeyS">BRAKE</button><button data-key="KeyW">GAS</button>
+    </div>
     <script src="vendor/three.min.js"></script>
     <script src="vendor/GLTFLoader.js"></script>
     <script src="vendor/BufferGeometryUtils.js"></script>
-    <script src="scene.js"></script>
-    <script src="world.js"></script>
-    <script src="play.js"></script>
+    <script src="land.js"></script>
+    <script src="rail.js"></script>
+    <script src="sand.js"></script>
+    <script src="drive.js"></script>
   </body>
 </html>

@@ -6,6 +6,10 @@ An original single-player night drive built in Blender and Three.js. Cruise past
 
 ## Play
 
+[Play online on GitHub Pages](https://diet818.github.io/dot/game/) in desktop Chrome. Click **Enter the Strip** to begin.
+
+### Offline version
+
 Download or clone the repository. From its top-level directory, run the following command with Python 3. No packages or paid services are needed.
 
 ```sh

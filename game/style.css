@@ -533,3 +533,146 @@ strong {
     height: 36px;
   }
 }
+#modes {
+  display: flex;
+  gap: 7px;
+  margin-top: 10px;
+}
+#modes button,
+#results button {
+  border: 1px solid #fff7;
+  background: #251c13b5;
+  min-height: 45px;
+  flex: 1;
+  font-size: 12px;
+}
+#modes button:hover,
+#results button:hover {
+  background: #a3370b;
+}
+#modes button:disabled {
+  opacity: 0.4;
+}
+.racing #heading {
+  display: none;
+}
+#timing,
+#guide,
+#count,
+#results {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+#timing,
+#guide {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #201910cf;
+  border-radius: 6px;
+  padding: 10px 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#timing {
+  top: 4vh;
+}
+#position {
+  font: italic 900 19px Arial;
+  letter-spacing: 0;
+  color: #ff945b;
+}
+#guide {
+  top: calc(4vh + 49px);
+  gap: 9px;
+  padding: 5px 12px;
+}
+#pointer {
+  font: bold 24px Arial;
+  color: #ff9c55;
+  display: inline-block;
+}
+#count {
+  font: italic 1000 88px Arial;
+  top: 27%;
+  text-shadow: 0 5px 23px #0006;
+}
+#results {
+  top: 24%;
+  background: #201914ed;
+  padding: 23px 28px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+#results h2 {
+  margin: 7px 0;
+  font: italic 900 40px Arial;
+  letter-spacing: -2px;
+}
+#results button {
+  padding: 10px;
+  margin: 16px 3px 0;
+}
+#results #again {
+  color: #23160b;
+  background: #ff742b;
+  border: 0;
+}
+@media (max-height: 700px) {
+  section {
+    margin: 15px 0;
+  }
+  #modes button {
+    min-height: 36px;
+  }
+  h1 {
+    font-size: 66px;
+  }
+}
+@media (max-height: 475px) {
+  main {
+    top: 50%;
+  }
+  h1 {
+    font-size: 43px;
+  }
+  #modes {
+    margin-top: 5px;
+  }
+  #modes button {
+    font-size: 10px;
+  }
+  section {
+    margin: 8px 0;
+  }
+  #results {
+    top: 26%;
+    padding: 10px;
+  }
+  #results h2 {
+    font-size: 27px;
+  }
+}
+@media (pointer: coarse), (max-width: 680px) {
+  #timing {
+    top: calc(max(12px, env(safe-area-inset-top)) + 51px);
+    gap: 12px;
+    font-size: 10px;
+    padding: 6px 12px;
+  }
+  #guide {
+    top: calc(max(12px, env(safe-area-inset-top)) + 90px);
+    font-size: 11px;
+  }
+  .racing #message {
+    display: none;
+  }
+  #count {
+    top: 36%;
+    font-size: 56px;
+  }
+  #exitRace {
+    font-size: 10px !important;
+  }
+}

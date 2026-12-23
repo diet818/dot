@@ -72,7 +72,11 @@ function setup(value) {
   $("hud").hidden = value;
   document.body.classList.toggle("driving", !value);
   if (value) {
-    $("go").textContent = "RESUME DRIVE";
+    $("go").textContent = race.active ? "RESUME RACE" : "RESUME DRIVE";
+    $("startRace").textContent = race.active
+      ? "RESTART RACE"
+      : "COMPETITIVE RACE";
+    $("exitRace").hidden = !race.active;
     audio?.suspend();
   } else {
     $("custom").blur();
@@ -298,11 +302,7 @@ function telemetry() {
   $("surface").textContent =
     a.soft > 0.63 ? "SOFT SAND" : a.soft > 0.3 ? "LOOSE SAND" : "FIRM SAND";
   $("meter").firstElementChild.style.width = a.soft * 100 + "%";
-  if (tumble.rest)
-    $("message").textContent = coarse
-      ? "Tap Recover to continue"
-      : "Rolled over · R to recover";
-  else if (time > until) $("message").textContent = "";
+  if (time > until) $("message").textContent = "";
   engineNote(v);
 }
 function frame(now) {
@@ -312,7 +312,11 @@ function frame(now) {
   wind.value = time;
   if (running && !paused) {
     let n = Math.ceil(dt * 105);
-    for (let i = 0; i < n; i++) physics(dt / n);
+    for (let i = 0; i < n; i++) {
+      if (!race.active || race.clock >= 0) physics(dt / n);
+      if (race.active) raceStep(dt / n);
+    }
+    if (race.active) raceDisplay();
     sample();
     animateCar();
     particles(dt);
@@ -330,8 +334,9 @@ const ready = Promise.all([model("rail"), model("habitat")])
     habitat(plants);
     refresh(0, 0);
     assemble(rail, capture());
+    initRace();
     frame(performance.now());
-    $("go").textContent = "START ENGINE";
+    $("go").textContent = "FREE DRIVE";
     $("go").disabled = false;
   })
   .catch((e) => {

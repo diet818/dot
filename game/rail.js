@@ -32,7 +32,7 @@ let halfTrack = 1.114,
   viewScale = 1;
 const tumble = {
   active: false,
-  rest: false,
+  settling: 0,
   pitch: 0,
   roll: 0,
   age: 0,
@@ -118,7 +118,7 @@ function hitRock(dt) {
     tumble.cool = 0.45;
     if (energy > 10.5 && speed > 13 && radius < 2.9) {
       tumble.active = true;
-      tumble.rest = false;
+      tumble.settling = 0;
       tumble.hits = 0;
       tumble.age = 0;
       const lateral = abs(offset) > 0.26;
@@ -138,7 +138,7 @@ const wrapAngle = (v) => atan2(sin(v), cos(v));
 function tumbleStep(dt) {
   const a = state,
     b = tumble;
-  if (b.rest) return;
+
   b.age += dt;
   const sn = sin(a.yaw),
     cs = cos(a.yaw);
@@ -154,7 +154,9 @@ function tumbleStep(dt) {
   const orientation = new T.Quaternion().setFromEuler(
     new T.Euler(a.pitch, a.yaw, a.roll, "YXZ"),
   );
-  let floorY = -Infinity;
+  let floorY = -Infinity,
+    armX = 0,
+    armZ = 0;
   // Test the four wheel volumes and the cage corners, including when inverted.
   for (let s of [-1, 1])
     for (let e of [-1, 1]) {
@@ -165,7 +167,12 @@ function tumbleStep(dt) {
       ]) {
         let r = p.y === 0 ? radius : 0.08;
         p.applyQuaternion(orientation);
-        floorY = max(floorY, groundUnder(pos.x + p.x, pos.z + p.z) - p.y + r);
+        const contactY = groundUnder(pos.x + p.x, pos.z + p.z) - p.y + r;
+        if (contactY > floorY) {
+          floorY = contactY;
+          armX = p.x * cs - p.z * sn;
+          armZ = p.x * sn + p.z * cs;
+        }
       }
     }
   if (pos.y < floorY) {
@@ -173,6 +180,10 @@ function tumbleStep(dt) {
     if (a.vy < -0.9) {
       b.hits++;
       shake = min(0.26, -a.vy * 0.027);
+      // Apply the normal impulse where the cage or tire struck the ground.
+      const impulse = min(9, -a.vy);
+      b.roll += armX * impulse * 0.115;
+      b.pitch -= armZ * impulse * 0.09;
       a.vy *= -0.28;
       a.v *= 0.81;
       a.side *= 0.71;
@@ -180,19 +191,38 @@ function tumbleStep(dt) {
       b.roll *= 0.77;
     } else {
       a.vy = max(0, a.vy);
-      b.roll *= exp(-5 * dt);
-      b.pitch *= exp(-5 * dt);
-      a.v *= exp(-1.6 * dt);
-      a.side *= exp(-1.9 * dt);
+      b.roll = (b.roll + armX * dt * 3.2) * exp(-1.65 * dt);
+      b.pitch = (b.pitch - armZ * dt * 2.7) * exp(-1.65 * dt);
+      const gradeX =
+        (height(pos.x + 0.4, pos.z) - height(pos.x - 0.4, pos.z)) / 0.8;
+      const gradeZ =
+        (height(pos.x, pos.z + 0.4) - height(pos.x, pos.z - 0.4)) / 0.8;
+      a.v = (a.v + 9.81 * (sn * gradeX + cs * gradeZ) * dt) * exp(-0.94 * dt);
+      a.side =
+        (a.side - 9.81 * (cs * gradeX - sn * gradeZ) * dt) * exp(-1.14 * dt);
+      // Once momentum dies on the cage, assist a continuous roll back onto
+      // the tires. Steering lets the player rock it over sooner.
+      const rock =
+        +!!(keys.KeyA || keys.ArrowLeft) - +!!(keys.KeyD || keys.ArrowRight);
+      b.roll += rock * 8 * dt;
+      if (hypot(b.roll, b.pitch) < 1.85 || b.age > 4) b.settling += dt;
+      if (b.settling > 0.28 || b.age > 5) {
+        const inverted = cos(a.pitch) < 0;
+        const rollError = wrapAngle(a.roll - (inverted ? PI : 0));
+        const pitchError = wrapAngle(a.pitch - (inverted ? PI : 0));
+        b.roll += (-14 * rollError - 3.1 * b.roll) * dt;
+        b.pitch += (-14 * pitchError - 3.1 * b.pitch) * dt;
+      }
     }
     if (b.age > 0.48) {
       let up = cos(a.roll) * cos(a.pitch);
-      if (up > 0.64) {
+      if (up > 0.73 && (hypot(b.pitch, b.roll) < 4.1 || b.hits >= 2)) {
         a.pitch = wrapAngle(a.pitch);
         a.roll = wrapAngle(a.roll);
         if (cos(a.pitch) < 0) {
           a.yaw += PI;
           a.v *= -1;
+          a.side *= -1;
           a.pitch = 0;
           a.roll = 0;
         }
@@ -200,10 +230,6 @@ function tumbleStep(dt) {
         b.cool = 0.64;
         a.prevY = sample().y;
         say("Back on wheels", 1.5);
-      } else if (hypot(b.pitch, b.roll) < 1.3 || b.age > 4.6) {
-        b.rest = true;
-        a.v = a.vy = a.side = 0;
-        say("Rolled over · Recover to continue", 3600);
       }
     }
   }
@@ -415,7 +441,8 @@ function sample() {
   };
 }
 function reset() {
-  tumble.active = tumble.rest = false;
+  tumble.active = false;
+  tumble.settling = 0;
   tumble.cool = 0.4;
   const a = state;
   Object.assign(a, {

@@ -8,7 +8,7 @@
     />
     <title>Dune — Sand Rail</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="style.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=4" />
   </head>
   <body>
     <div id="menu">
@@ -18,7 +18,7 @@
       </header>
       <main>
         <h1>DUNE</h1>
-        <div class="subtitle">ENDLESS DESERT &nbsp; / &nbsp; FREE DRIVE</div>
+        <div class="subtitle">ENDLESS DESERT &nbsp; / &nbsp; SAND RAIL</div>
         <section>
           <label for="tire"
             >Tire diameter <output id="diameter">38″</output></label
@@ -45,6 +45,10 @@
           </div>
         </section>
         <button id="go" disabled>LOADING DESERT</button>
+        <div id="modes">
+          <button id="startRace" disabled>COMPETITIVE RACE</button
+          ><button id="exitRace" hidden>FREE DRIVE</button>
+        </div>
       </main>
       <footer>
         <span><b>WASD</b> Drive</span><span><b>SPACE</b> Drift</span
@@ -68,6 +72,21 @@
         <div id="rev"></div>
       </div>
       <div id="message"></div>
+      <div id="timing" hidden>
+        <span id="position"></span><span id="gateCount"></span
+        ><span id="stopwatch"></span>
+      </div>
+      <div id="guide" hidden>
+        <span id="pointer">↑</span><span id="range"></span>
+      </div>
+      <div id="count" hidden></div>
+      <div id="results" hidden>
+        <small>RIDGE SPRINT</small>
+        <h2 id="placing"></h2>
+        <div id="times"></div>
+        <button id="again">RACE AGAIN</button
+        ><button id="free">FREE DRIVE</button>
+      </div>
     </div>
     <div id="touchTools">
       <button id="cameraBtn">View</button
@@ -86,8 +105,9 @@
     <script src="vendor/GLTFLoader.js"></script>
     <script src="vendor/BufferGeometryUtils.js"></script>
     <script src="land.js?v=3"></script>
-    <script src="rail.js?v=2"></script>
+    <script src="rail.js?v=4"></script>
     <script src="sand.js?v=2"></script>
-    <script src="drive.js?v=2"></script>
+    <script src="race.js?v=4"></script>
+    <script src="drive.js?v=4"></script>
   </body>
 </html>

@@ -75,36 +75,55 @@ function setup(value) {
     $("go").textContent = "RESUME DRIVE";
     audio?.suspend();
   } else {
+    $("custom").blur();
     $("tire").blur();
     $("go").blur();
     if (!running) {
       running = true;
-      say("C   Camera     ·     R   Recover     ·     M   Sound", 5);
+      say(
+        coarse
+          ? "Drag to look around"
+          : "C   Camera     ·     R   Recover     ·     M   Sound",
+        4,
+      );
     }
     sound();
   }
 }
 $("go").onclick = () => setup(false);
 $("setup").onclick = () => setup(true);
-$("tire").oninput = (e) => {
-  tireSize(e.target.value);
+const coarse = matchMedia("(pointer:coarse)").matches;
+function applySize(v) {
+  if (!tireSize(v)) return;
   if (wheels.length) {
-    let ref = sample();
-    pos.y = ref.y;
-    state.prevY = ref.y;
+    if (tumble.active) {
+      reset();
+      say("Buggy recovered");
+    }
+    const ref = sample();
+    pos.y = state.prevY = ref.y;
+    state.vy = 0;
     sample();
     animateCar();
   }
+}
+$("tire").oninput = (e) => applySize(e.target.value);
+$("custom").oninput = (e) => applySize(e.target.value);
+$("custom").onblur = (e) => (e.target.value = diameter);
+$("less").onclick = () => applySize(max(30, diameter / 2));
+$("more").onclick = () => applySize(diameter * 2);
+$("unlimited").onclick = () => {
+  const open = $("customRow").hidden;
+  $("customRow").hidden = !open;
+  $("unlimited").setAttribute("aria-pressed", open);
+  $("unlimited").textContent = open
+    ? "↩   Standard sizes"
+    : "∞   Unlimited diameter";
+  $("tire").hidden = open;
+  document.querySelector(".limits").hidden = open;
+  if (!open) applySize(min(44, diameter));
 };
-onkeydown = (e) => {
-  if (e.repeat) return;
-  const k = e.code;
-  if (!running || paused) {
-    if ((k === "Enter" || k === "Escape") && !$("go").disabled) setup(false);
-    return;
-  }
-  keys[k] = true;
-  if (k === "Escape" || k === "KeyT") setup(true);
+function action(k) {
   if (k === "KeyC") {
     mode = (mode + 1) % 3;
     orbit = 0;
@@ -116,8 +135,31 @@ onkeydown = (e) => {
   }
   if (k === "KeyM") {
     muted = !muted;
+    $("muteBtn").textContent = muted ? "Unmute" : "Mute";
     say(muted ? "Sound off" : "Sound on");
   }
+}
+$("cameraBtn").onclick = () => action("KeyC");
+$("recoverBtn").onclick = () => action("KeyR");
+$("muteBtn").onclick = () => action("KeyM");
+onkeydown = (e) => {
+  if (e.repeat) return;
+  const k = e.code;
+  if (!running || paused) {
+    if (
+      k === "Enter" &&
+      document.activeElement === document.getElementById("custom")
+    ) {
+      e.preventDefault();
+      document.activeElement.blur();
+      return;
+    }
+    if ((k === "Enter" || k === "Escape") && !$("go").disabled) setup(false);
+    return;
+  }
+  keys[k] = true;
+  if (k === "Escape" || k === "KeyT") setup(true);
+  action(k);
 };
 onkeyup = (e) => (keys[e.code] = false);
 onblur = () => {
@@ -156,17 +198,26 @@ function view(dt) {
   let target = p.clone().add(V(0, 0.63, 0)),
     yaw = state.yaw;
   if (menu) {
-    let a = yaw - 2.29 + orbit + 0.084 * sin(time * 0.24),
-      len = portrait ? 8.3 : max(8.19, 12.9 / camera.aspect);
+    let oversized = clamp((diameter - 58) / 120, 0, 1);
+    let a = yaw - 2.29 - oversized * 0.33 + orbit + 0.084 * sin(time * 0.24),
+      len = portrait
+        ? max(9.75, 4.38 / camera.aspect)
+        : max(8.19, 12.9 / camera.aspect);
     camera.position
       .copy(p)
-      .add(V(sin(a) * len, 1.752 + (tilt - 0.19) * 4, cos(a) * len));
+      .add(
+        V(
+          sin(a) * len,
+          1.752 + (tilt - 0.19) * 4 + oversized * 5.25,
+          cos(a) * len,
+        ),
+      );
     target.add(
       V(-cos(a), 0, sin(a)).multiplyScalar(
         portrait ? 0 : 1.525 * min(1.28, camera.aspect / 1.58),
       ),
     );
-    if (portrait) target.y -= 1.98;
+    if (portrait) target.y -= len * 0.296 + oversized * 1.35;
     camera.fov = portrait ? 59 : 36;
   } else {
     if (!dragging) {
@@ -174,9 +225,10 @@ function view(dt) {
       tilt = ease(tilt, 0.19, 3, dt);
     }
     let a = yaw + orbit,
-      len = mode === 1 ? 9.7 : 6.32;
+      len =
+        (mode === 1 ? 9.7 : 6.32) + 1.65 * clamp((diameter - 55) / 120, 0, 1);
     camera.fov = mode === 2 ? 75 : 54 + min(abs(state.v) * 0.36, 13);
-    if (mode === 2) {
+    if (mode === 2 && !tumble.active) {
       camera.position
         .copy(V(0, 1.07, -0.73).applyQuaternion(car.quaternion))
         .add(p);
@@ -189,15 +241,32 @@ function view(dt) {
         .add(
           V(
             sin(a) * len,
-            len * (tilt - state.pitch * 0.68) + 0.38,
+            len * (tilt - (tumble.active ? -0.14 : state.pitch * 0.68)) + 0.38,
             cos(a) * len,
           ),
         );
-      target.add(V(-sin(a) * 2.58, 0.55 + state.pitch * 2, -cos(a) * 2.58));
+      target.add(
+        V(
+          -sin(a) * 2.58,
+          0.55 -
+            0.82 * clamp((diameter - 55) / 120, 0, 1) +
+            (tumble.active ? 0 : state.pitch * 2),
+          -cos(a) * 2.58,
+        ),
+      );
       if (portrait) camera.fov = 76;
     }
   }
   const cp = camera.position;
+  const scale = mode === 2 && !menu && !tumble.active ? 1 : viewScale;
+  cp.sub(p).multiplyScalar(scale).add(p);
+  target.sub(p).multiplyScalar(scale).add(p);
+  camera.near = 0.055 * scale;
+  camera.far = 4000 * scale;
+  sky.scale.setScalar(scale);
+  horizon.scale.setScalar(scale);
+  scene.fog.density = 0.00375 / scale;
+
   cp.y = max(cp.y, height(cp.x + origin.x, cp.z + origin.z) + 0.39);
   cp.y += shake * (random() - 0.5);
   camera.lookAt(target);
@@ -218,7 +287,7 @@ function telemetry() {
     "°";
   $("speed").textContent = Math.round(v * 3.6);
   $("tires").textContent =
-    diameter +
+    (diameter > 99999 ? diameter.toExponential(1) : diameter) +
     "″   /   " +
     (a.v < -0.2
       ? "REVERSE"
@@ -229,7 +298,11 @@ function telemetry() {
   $("surface").textContent =
     a.soft > 0.63 ? "SOFT SAND" : a.soft > 0.3 ? "LOOSE SAND" : "FIRM SAND";
   $("meter").firstElementChild.style.width = a.soft * 100 + "%";
-  if (time > until) $("message").textContent = "";
+  if (tumble.rest)
+    $("message").textContent = coarse
+      ? "Tap Recover to continue"
+      : "Rolled over · R to recover";
+  else if (time > until) $("message").textContent = "";
   engineNote(v);
 }
 function frame(now) {

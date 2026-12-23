@@ -26,18 +26,188 @@ let diameter = 38,
   keys = {},
   running = false,
   paused = false;
+let halfTrack = 1.114,
+  halfBase = 1.337,
+  widthScale = 1,
+  viewScale = 1;
+const tumble = {
+  active: false,
+  rest: false,
+  pitch: 0,
+  roll: 0,
+  age: 0,
+  hits: 0,
+  cool: 0,
+};
 function tireSize(value) {
-  diameter = clamp(+value, 30, 44);
-  radius = diameter * 0.0127;
-  $("diameter").textContent = diameter + "″";
-  $("tire").value = diameter;
-  $("tire").style.setProperty("--pct", (100 * (diameter - 30)) / 14 + "%");
-  for (let w of wheels)
-    w.tire.scale.set(
-      1 + (diameter - 38) * 0.014,
-      radius / 0.485,
-      radius / 0.485,
-    );
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 30 || !Number.isFinite(Math.fround(n)))
+    return false;
+  diameter = n;
+  radius = n * 0.0127;
+  widthScale = n <= 44 ? 1 + (n - 38) * 0.014 : 1.084 * (n / 44) ** 0.69;
+  const excess = max(0, radius - 0.5588);
+  // Extend the hubs out of the arches and spread front and rear axles
+  // once the two tire envelopes would otherwise intersect.
+  halfTrack =
+    1.114 +
+    min(0.35, excess * 4) +
+    excess * 0.43 +
+    0.24 * max(0, widthScale - 1.084);
+  halfBase = max(1.337, radius * 1.08 + 0.08);
+  viewScale = max(1, (halfTrack + halfBase + radius) / 3.15);
+  $("diameter").textContent = (n > 999999 ? n.toExponential(2) : n) + "″";
+  $("tire").value = n;
+  $("tire").style.setProperty(
+    "--pct",
+    clamp((100 * (n - 30)) / 14, 0, 100) + "%",
+  );
+  if (document.activeElement !== $("custom")) $("custom").value = n;
+  for (let w of wheels) {
+    w.x = w.s * halfTrack;
+    w.z = w.end * halfBase;
+    w.hub.position.set(w.x, 0, w.z);
+    w.tire.scale.set(widthScale, radius / 0.485, radius / 0.485);
+  }
+  for (let t of imprints) t.last = null;
+  footprint.value.set(halfTrack, halfBase);
+  return true;
+}
+function groundUnder(x, z) {
+  let h = height(x, z);
+  if (radius > 3) return h;
+  for (let b of stones) {
+    let dx = x - b.x,
+      dz = z - b.z,
+      r = b.r + 0.24,
+      d2 = (dx * dx + dz * dz) / (r * r);
+    if (d2 < 1) h = max(h, b.y + b.h * (1 - d2) ** 0.72);
+  }
+  return h;
+}
+function hitRock(dt) {
+  const a = state;
+  tumble.cool -= dt;
+  if (tumble.cool > 0) return;
+  const cs = cos(a.yaw),
+    sn = sin(a.yaw);
+  for (let b of stones) {
+    const dx = b.x - pos.x,
+      dz = b.z - pos.z;
+    const x = dx * cs - dz * sn,
+      z = dx * sn + dz * cs;
+    const speed = hypot(a.v, a.side);
+    const approach = (z * -a.v + x * a.side) / max(0.1, hypot(x, z));
+    if (
+      approach < 0.5 ||
+      abs(x) > halfTrack + b.r + 0.23 * widthScale ||
+      abs(z) > halfBase + b.r + radius * 0.59 ||
+      pos.y - radius > b.y + b.h + 0.27
+    )
+      continue;
+    const strike = clamp(b.h / (radius + 0.35), 0.08, 1);
+    const offset = clamp(x / (halfTrack + b.r), -1, 1);
+    const energy = approach * strike;
+    // Keep the tangential component. A glancing blow kicks sideways,
+    // while a fast direct hit produces pitch and an upward impulse.
+    a.v *= 1 - strike * 0.24;
+    a.side -= offset * min(9, energy * 0.47);
+    a.turn -= offset * min(0.7, energy * 0.055);
+    a.vy = max(a.vy, min(12, energy * 0.43));
+    shake = min(0.22, speed * 0.008);
+    tumble.cool = 0.45;
+    if (energy > 10.5 && speed > 13 && radius < 2.9) {
+      tumble.active = true;
+      tumble.rest = false;
+      tumble.hits = 0;
+      tumble.age = 0;
+      const lateral = abs(offset) > 0.26;
+      tumble.roll = lateral
+        ? Math.sign(offset) * min(8.1, energy * 0.34)
+        : offset * 2;
+      tumble.pitch =
+        Math.sign(a.v) * (lateral ? 0.88 : min(7.6, energy * 0.31));
+      a.vy = max(a.vy, min(11.5, 4 + energy * 0.24));
+      mode = 0;
+      say(lateral ? "Side impact" : "Rock launch", 1);
+    }
+    return;
+  }
+}
+const wrapAngle = (v) => atan2(sin(v), cos(v));
+function tumbleStep(dt) {
+  const a = state,
+    b = tumble;
+  if (b.rest) return;
+  b.age += dt;
+  const sn = sin(a.yaw),
+    cs = cos(a.yaw);
+  pos.x += (-sn * a.v + cs * a.side) * dt;
+  pos.z += (-cs * a.v - sn * a.side) * dt;
+  a.distance += hypot(a.v, a.side) * dt;
+  a.vy -= 9.81 * dt;
+  pos.y += a.vy * dt;
+  a.pitch += dt * b.pitch;
+  a.roll += dt * b.roll;
+  b.pitch *= exp(-0.19 * dt);
+  b.roll *= exp(-0.19 * dt);
+  const orientation = new T.Quaternion().setFromEuler(
+    new T.Euler(a.pitch, a.yaw, a.roll, "YXZ"),
+  );
+  let floorY = -Infinity;
+  // Test the four wheel volumes and the cage corners, including when inverted.
+  for (let s of [-1, 1])
+    for (let e of [-1, 1]) {
+      for (let p of [
+        V(halfTrack * s, 0, halfBase * e),
+        V(0.635 * s, 1.5, 0.49 * e),
+        V(0.65 * s, 0.22, 1.81 * e),
+      ]) {
+        let r = p.y === 0 ? radius : 0.08;
+        p.applyQuaternion(orientation);
+        floorY = max(floorY, groundUnder(pos.x + p.x, pos.z + p.z) - p.y + r);
+      }
+    }
+  if (pos.y < floorY) {
+    pos.y = floorY;
+    if (a.vy < -0.9) {
+      b.hits++;
+      shake = min(0.26, -a.vy * 0.027);
+      a.vy *= -0.28;
+      a.v *= 0.81;
+      a.side *= 0.71;
+      b.pitch *= 0.77;
+      b.roll *= 0.77;
+    } else {
+      a.vy = max(0, a.vy);
+      b.roll *= exp(-5 * dt);
+      b.pitch *= exp(-5 * dt);
+      a.v *= exp(-1.6 * dt);
+      a.side *= exp(-1.9 * dt);
+    }
+    if (b.age > 0.48) {
+      let up = cos(a.roll) * cos(a.pitch);
+      if (up > 0.64) {
+        a.pitch = wrapAngle(a.pitch);
+        a.roll = wrapAngle(a.roll);
+        if (cos(a.pitch) < 0) {
+          a.yaw += PI;
+          a.v *= -1;
+          a.pitch = 0;
+          a.roll = 0;
+        }
+        b.active = false;
+        b.cool = 0.64;
+        a.prevY = sample().y;
+        say("Back on wheels", 1.5);
+      } else if (hypot(b.pitch, b.roll) < 1.3 || b.age > 4.6) {
+        b.rest = true;
+        a.v = a.vy = a.side = 0;
+        say("Rolled over · Recover to continue", 3600);
+      }
+    }
+  }
+  for (let wheel of wheels) wheel.rot -= dt * a.spin;
 }
 function suspensionLink(p, q, mat, r, coil = false) {
   let g;
@@ -226,10 +396,10 @@ function sample() {
       loose = softness(x, z) * (1 - 0.67 * packed);
     const sink =
       loose * (0.035 + min(a.slip * 0.006, 0.064)) * (38 / diameter) ** 1.6;
-    w.h = height(x, z) + radius - sink - 0.028 * packed;
+    w.h = groundUnder(x, z) + radius - sink - 0.028 * packed;
     w.world.set(x, w.h - radius + sink + 0.028 * packed, z);
     w.deflection = w.h - (pos.y - w.z * sin(a.pitch) + w.x * sin(a.roll));
-    w.contact = w.deflection > -0.255;
+    w.contact = !tumble.active && w.deflection > -0.255;
     if (w.contact) touch++;
     avg += w.h;
     front -= w.end * w.h;
@@ -240,11 +410,13 @@ function sample() {
   a.grounded = touch / 4;
   return {
     y: avg / 4,
-    pitch: Math.atan(front / 5.348),
-    roll: Math.atan(roll / 4.456),
+    pitch: Math.atan(front / (4 * halfBase)),
+    roll: Math.atan(roll / (4 * halfTrack)),
   };
 }
 function reset() {
+  tumble.active = tumble.rest = false;
+  tumble.cool = 0.4;
   const a = state;
   Object.assign(a, {
     v: 0,
@@ -264,6 +436,10 @@ function reset() {
   animateCar();
 }
 function physics(dt) {
+  if (tumble.active) {
+    tumbleStep(dt);
+    return;
+  }
   const a = state,
     ref = sample(),
     v = a.v;
@@ -273,7 +449,7 @@ function physics(dt) {
     +!!(keys.KeyA || keys.ArrowLeft) - +!!(keys.KeyD || keys.ArrowRight);
   const brake = !!keys.Space,
     gas = w ? 1 : s ? -1 : 0;
-  const flotation = diameter / 38,
+  const flotation = min(diameter / 38, 3),
     contact = a.grounded;
   const grip = (1 - 0.39 * a.soft) * flotation ** 0.4;
   a.steer = ease(a.steer, (steer * 0.61) / (1 + 0.046 * abs(v)), 9, dt);
@@ -309,24 +485,8 @@ function physics(dt) {
   pos.x += dt * (-sn * a.v + cs * a.side);
   pos.z += dt * (-cs * a.v - sn * a.side);
   a.distance += dt * hypot(a.v, a.side);
-  for (let rock of stones) {
-    for (let off of [-1.07, 0, 1.07]) {
-      let dx = pos.x + off * sn - rock.x,
-        dz = pos.z + off * cs - rock.z,
-        d = hypot(dx, dz);
-      if (d < rock.r + 0.95 && pos.y < height(rock.x, rock.z) + rock.r * 1.4) {
-        let depth = (rock.r + 0.95 - d) / max(d, 0.001);
-        pos.x += dx * depth;
-        pos.z += dz * depth;
-        if (abs(a.v) > 3) {
-          a.v *= -0.24;
-          a.side *= 0.16;
-          a.vy += 1.8;
-          shake = 0.17;
-        }
-      }
-    }
-  }
+  hitRock(dt);
+  if (tumble.active) return;
   // A sprung chassis follows the contact plane. On crests, the wheels droop
   // and gravity takes over until the tires find the surface again.
   const floorSpeed = (ref.y - a.prevY) / dt;
@@ -356,13 +516,13 @@ function animateCar() {
   axles.value.set(pos.x % 65536, pos.z % 65536, a.yaw);
   car.rotation.set(a.pitch, a.yaw, a.roll, "YXZ");
   for (let w of wheels) {
-    const y = clamp(w.deflection, -0.25, 0.158);
+    const y = tumble.active ? 0 : clamp(w.deflection, -0.25, 0.158);
     w.hub.position.y = y;
     w.hub.rotation.set(w.rot, w.end < 0 ? a.steer : 0, 0, "YXZ");
     for (let { mesh, p, q } of w.links) {
       let v = q
         .clone()
-        .add(V(0, y, w.z))
+        .add(V(w.s * (halfTrack - 1.114), y, w.z))
         .sub(p);
       mesh.position.copy(p);
       mesh.scale.y = v.length();

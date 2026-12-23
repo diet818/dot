@@ -43,7 +43,7 @@ function tracks() {
     }
     let p = w.world;
     if (track.last && p.distanceTo(track.last) < 0.224) continue;
-    let edge = 0.242 + (diameter - 38) * 0.003 + min(0.074, state.slip * 0.012);
+    let edge = 0.242 * widthScale + min(0.074, state.slip * 0.012);
     let segment = [-1, 1].map((s) => {
       let x = p.x + edge * s * cos(state.yaw),
         z = p.z - edge * s * sin(state.yaw);

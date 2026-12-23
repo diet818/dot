@@ -13,13 +13,19 @@ A single-player browser drive through procedurally generated dunes. Choose a tir
 | Space | Handbrake |
 | Drag the scene | Orbit the buggy |
 | C | Chase, wide or hood camera |
-| Esc or T | Pause and adjust tire diameter from 30 to 44 inches |
+| Esc or T | Pause and adjust the tires |
 | M | Toggle sound |
 | R | Settle the suspension and stop the buggy |
 
+**Unlimited diameter** switches the 30–44 inch slider to a numeric input. Enter inches directly or use the doubling and halving buttons. The axles extend sideways to clear the arches and lengthen the wheelbase for extreme diameters. The camera scales with the tires. There is no preset upper size limit, but graphics precision and physics become less reliable at extreme values.
+
+**On phones**, hold Gas and steer at the same time. Brake doubles as reverse. Use Drift for the handbrake and drag the view to orbit. View, Recover, Mute and Setup are at the top. Landscape gives the widest field of view.
+
+Slow impacts climb over rocks. Fast hits can pitch the buggy into the air, and striking off-center can roll it. Land wheels down to carry on or use Recover to right the vehicle.
+
 Larger tires increase clearance and flotation. Smaller tires spin faster at the same speed. Wheel contact samples local slope and softness. Sand compacts under the tires, reducing resistance if you cross a recent track. Climbing a dune takes more power and lifting off a crest lets the suspension extend. Tire marks and compacted sand use limited buffers.
 
-The physics is an approximation for real-time driving, with a sprung chassis, four contact samples, lateral slip, drag and simulated sinkage. It does not model individual sand grains or structural damage. The scenery rolls with the vehicle, with no defined map boundary. The horizon is decorative. Large boulders block travel, while brush and loose stones are passable.
+The physics is an approximation for real-time driving, with a sprung chassis, four contact samples, lateral slip, drag and simulated sinkage. It does not model individual sand grains or structural damage. The scenery rolls with the vehicle, with no defined map boundary. The horizon is decorative. Large boulders affect the suspension and momentum, while brush and loose stones are passable.
 
 ## Project
 

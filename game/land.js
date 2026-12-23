@@ -8,6 +8,8 @@ const { PI, cos, sin, sqrt, abs, hypot, min, max, floor, exp, atan2, random } =
 const clamp = (v, l, h) => max(l, min(v, h)),
   mix = (a, b, s) => a + (b - a) * s,
   ease = (a, b, k, dt) => mix(a, b, 1 - exp(-k * dt));
+const handheld = matchMedia("(pointer:coarse)").matches,
+  brushRange = handheld ? 53 : 95;
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(54, 1, 0.055, 4000);
 const renderer = new T.WebGLRenderer({
@@ -21,7 +23,9 @@ renderer.shadowMap.type = T.PCFSoftShadowMap;
 function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(min(devicePixelRatio, 1.7, 1980 / innerWidth));
+  renderer.setPixelRatio(
+    min(devicePixelRatio, handheld ? 1.34 : 1.7, 1980 / innerWidth),
+  );
   renderer.setSize(innerWidth, innerHeight);
 }
 onresize = resize;
@@ -39,7 +43,7 @@ Object.assign(sun.shadow.camera, {
   near: 1,
   far: 150,
 });
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(handheld ? 1024 : 2048);
 sun.shadow.bias = -0.00013;
 sun.shadow.normalBias = 0.024;
 scene.fog = new T.FogExp2(0xf7d8b8, 0.00375);
@@ -214,9 +218,15 @@ const groundMat = new T.MeshStandardMaterial({
   roughness: 0.93,
 });
 const offset = { value: new T.Vector2() },
+  footprint = { value: new T.Vector2(1.114, 1.337) },
   axles = { value: new T.Vector3() };
 groundMat.onBeforeCompile = (s) => {
-  Object.assign(s.uniforms, { sandMap: { value: noise }, offset, axles });
+  Object.assign(s.uniforms, {
+    sandMap: { value: noise },
+    offset,
+    axles,
+    footprint,
+  });
   s.vertexShader =
     "varying vec3 dunePos;uniform vec2 offset;\n" +
     s.vertexShader.replace(
@@ -224,7 +234,7 @@ groundMat.onBeforeCompile = (s) => {
       "#include <begin_vertex>\ndunePos=position+vec3(offset.x,0.,offset.y);",
     );
   s.fragmentShader =
-    "varying vec3 dunePos;uniform sampler2D sandMap;uniform vec3 axles;\n" +
+    "varying vec3 dunePos;uniform sampler2D sandMap;uniform vec3 axles;uniform vec2 footprint;\n" +
     s.fragmentShader
       .replace(
         "#include <color_fragment>",
@@ -245,7 +255,7 @@ groundMat.onBeforeCompile = (s) => {
  vec2 delta=p-axles.xy;
  float ca=cos(axles.z),sa=sin(axles.z);
  vec2 at=abs(vec2(delta.x*ca-delta.y*sa,delta.x*sa+delta.y*ca));
- float tire=length((at-vec2(1.114,1.337))*vec2(1.55,1.1));
+ float tire=length((at-footprint)*vec2(1.55,1.1));
  float occlusion=.49*exp(-dot(at*vec2(1.1,.58),at*vec2(1.1,.58)))+.77*exp(-8.*tire*tire);
  diffuseColor.rgb=albedo*(1.-occlusion);
  `,
@@ -356,8 +366,14 @@ function scatter(x, z) {
     obj.scale.set(s, s * (0.78 + 0.34 * sin(a * 5)), s);
     obj.updateMatrix();
     batch.setMatrixAt(batch.count++, obj.matrix);
-    if (k < 4 && s > 0.72 && hypot(x - px, z - pz) < 21)
-      stones.push({ x: px, z: pz, r: s * 0.79 });
+    if (k < 4 && s > 0.48 && hypot(x - px, z - pz) < 21)
+      stones.push({
+        x: px,
+        z: pz,
+        y: height(px, pz),
+        r: s * 0.79,
+        h: max(0.18, obj.scale.y * (0.855 - 0.125 * k) - s * 0.075),
+      });
   }
   for (let i = floor(x / 9) - 19; i <= floor(x / 9) + 19; i++)
     for (let j = floor(z / 9) - 19; j <= floor(z / 9) + 19; j++) {
@@ -378,12 +394,12 @@ function scatter(x, z) {
             scale * (0.08 + 0.22 * r(b + 24)),
             TAU * r(b + 31),
           );
-      } else if (dist < 95 && r(11) > 0.23) {
+      } else if (dist < brushRange && r(11) > 0.23) {
         put(
           r(13) < 0.52 ? 5 : 6,
           px,
           pz,
-          (0.45 + 0.98 * r(14)) * clamp((95 - dist) / 18, 0, 1),
+          (0.45 + 0.98 * r(14)) * clamp((brushRange - dist) / 18, 0, 1),
           r(12) * TAU,
         );
         for (let b = 0; b < 3; b++)
@@ -391,7 +407,7 @@ function scatter(x, z) {
             7,
             px + 4 * r(18 + b) - 2,
             pz + 3 * r(24 + b) - 1.5,
-            (0.19 + 0.65 * r(b + 28)) * clamp((95 - dist) / 20, 0, 1),
+            (0.19 + 0.65 * r(b + 28)) * clamp((brushRange - dist) / 20, 0, 1),
             TAU * r(32 + b),
           );
       }

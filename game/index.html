@@ -8,7 +8,7 @@
     />
     <title>Dune — Sand Rail</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=2" />
   </head>
   <body>
     <div id="menu">
@@ -25,6 +25,24 @@
           >
           <input id="tire" type="range" min="30" max="44" step="1" value="38" />
           <div class="limits"><span>30″</span><span>44″</span></div>
+          <button id="unlimited" aria-pressed="false">
+            ∞ &nbsp; Unlimited diameter
+          </button>
+          <div id="customRow" hidden>
+            <button id="less" aria-label="Halve diameter">÷2</button>
+            <label
+              ><input
+                id="custom"
+                type="number"
+                inputmode="decimal"
+                min="30"
+                step="any"
+                value="38"
+                aria-label="Custom diameter in inches"
+              />in</label
+            >
+            <button id="more" aria-label="Double diameter">×2</button>
+          </div>
         </section>
         <button id="go" disabled>LOADING DESERT</button>
       </main>
@@ -51,17 +69,25 @@
       </div>
       <div id="message"></div>
     </div>
+    <div id="touchTools">
+      <button id="cameraBtn">View</button
+      ><button id="recoverBtn">Recover</button
+      ><button id="muteBtn">Mute</button>
+    </div>
     <div id="mobile">
-      <button data-key="KeyA">◀</button><button data-key="KeyD">▶</button>
+      <button data-key="KeyA" aria-label="Steer left">◀</button>
+      <button data-key="KeyD" aria-label="Steer right">▶</button>
       <div></div>
-      <button data-key="KeyS">BRAKE</button><button data-key="KeyW">GAS</button>
+      <button data-key="Space">Drift</button>
+      <button data-key="KeyS">Brake</button>
+      <button data-key="KeyW">Gas</button>
     </div>
     <script src="vendor/three.min.js"></script>
     <script src="vendor/GLTFLoader.js"></script>
     <script src="vendor/BufferGeometryUtils.js"></script>
-    <script src="land.js"></script>
-    <script src="rail.js"></script>
-    <script src="sand.js"></script>
-    <script src="drive.js"></script>
+    <script src="land.js?v=2"></script>
+    <script src="rail.js?v=2"></script>
+    <script src="sand.js?v=2"></script>
+    <script src="drive.js?v=2"></script>
   </body>
 </html>
